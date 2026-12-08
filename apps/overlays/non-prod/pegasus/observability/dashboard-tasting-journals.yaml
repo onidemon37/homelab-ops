@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-tasting-journals
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+data:
+  tasting-journals.json: |
+    {
+      "annotations": {"list": []},
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+          "id": 1,
+          "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "up{job=\"tasting-journals\"}", "instant": true, "refId": "A"}],
+          "title": "Metrics Target Up",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+          "id": 2,
+          "targets": [{"expr": "sum by (route) (rate(app_http_requests_total{job=\"tasting-journals\"}[5m]))", "legendFormat": "{{route}}", "refId": "A"}],
+          "title": "HTTP Requests by Route",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "id": 3,
+          "targets": [{"expr": "sum by (status) (rate(app_http_requests_total{job=\"tasting-journals\"}[5m]))", "legendFormat": "{{status}}", "refId": "A"}],
+          "title": "HTTP Requests by Status",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+          "id": 4,
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (le, route) (rate(app_http_request_duration_seconds_bucket{job=\"tasting-journals\"}[5m])))", "legendFormat": "{{route}}", "refId": "A"}],
+          "title": "HTTP Request Duration p95",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+          "id": 5,
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(app_database_query_duration_seconds_bucket{job=\"tasting-journals\"}[5m])))", "legendFormat": "p95", "refId": "A"}],
+          "title": "Database Query Duration p95",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+          "id": 6,
+          "targets": [{"expr": "sum by (outcome) (rate(app_database_query_duration_seconds_count{job=\"tasting-journals\"}[5m]))", "legendFormat": "{{outcome}}", "refId": "A"}],
+          "title": "Database Queries by Outcome",
+          "type": "timeseries"
+        }
+      ],
+      "refresh": "30s",
+      "schemaVersion": 39,
+      "tags": ["tasting-journals"],
+      "templating": {"list": []},
+      "time": {"from": "now-6h", "to": "now"},
+      "title": "Tasting Journals",
+      "uid": "tasting-journals",
+      "version": 1
+    }

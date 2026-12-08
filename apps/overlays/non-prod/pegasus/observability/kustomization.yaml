@@ -3,10 +3,11 @@ kind: Kustomization
 resources:
   - ../../../../base/observability
   - ../../../../base/prometheus-stack
-  - dashboard-proxmox.yaml
-  - dashboard-raspberry-pi.yaml
-  - proxmox-ve-exporter.yaml
-  - raspberry-pi-node-exporter.yaml
+  - dashboard-tasting-journals.yaml
+  # - dashboard-proxmox.yaml
+  # - dashboard-raspberry-pi.yaml
+  # - proxmox-ve-exporter.yaml
+  # - raspberry-pi-node-exporter.yaml
 patches:
   - path: alloy-patches.yaml
   - path: prometheus-patches.yaml

@@ -25,6 +25,39 @@ The Vault KV data survives Galactica rebuilds because it lives in Atlantis. The 
 reviewer JWT does not: generate a new one for every rebuilt Galactica cluster and update the
 Vault auth backend configuration.
 
+### Galactica bootstrap readiness gate
+
+Flux may create all Galactica Kustomization objects during bootstrap, but workloads
+are ordered by `dependsOn`. Wait for `infrastructure` and `rbac` before obtaining
+the reviewer JWT:
+
+```sh
+kubectl --context galactica-prod -n flux-system wait \
+  kustomization/infrastructure kustomization/rbac \
+  --for=condition=Ready --timeout=20m
+```
+
+The `secrets` Kustomization keeps `wait: true` and explicitly evaluates
+`Ready=True` for every `external-secrets.io/v1` SecretStore and ExternalSecret.
+Missing status or a missing Ready condition is treated as initialization; a
+non-True Ready condition does not pass the gate. Other resources in the secrets
+layer retain their normal health checks.
+
+Until Vault authentication is configured and all referenced KV values exist,
+`secrets` remains unready and its dependent Kustomizations (`databases`,
+`cloudflare-dns`, and `cloudflare-tunnel`) wait. Observability also waits through
+its database dependency. Independent foundation and networking resources can
+still reconcile. Health-check timeouts during this manual checkpoint are
+expected; Flux retries, so there is no need to race bootstrap.
+
+After applying Galactica's Vault configuration, check readiness:
+
+```sh
+kubectl --context galactica-prod get secretstores,externalsecrets -A
+flux --context galactica-prod reconcile kustomization secrets --with-source
+flux --context galactica-prod get kustomizations
+```
+
 Use the infrastructure helper for token rotation or after rebuilding Galactica. It generates the
 current Galactica CA and reviewer JWT, increments the write-only token version, applies the Vault
 configuration, refreshes both SecretStores, and reconciles the Flux secrets wave:

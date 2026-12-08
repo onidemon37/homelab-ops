@@ -4,6 +4,11 @@ metadata:
   name: kube-prometheus-stack
   namespace: observability
 spec:
+  dependsOn:
+    - name: longhorn
+      namespace: longhorn-system
+    - name: cloudnative-pg
+      namespace: cnpg-system
   values:
     prometheus:
       prometheusSpec:
@@ -12,6 +17,10 @@ spec:
           cluster: pegasus
           environment: non-prod
         additionalScrapeConfigs:
+          - job_name: tasting-journals
+            static_configs:
+              - targets:
+                  - tasting-journals.tasting-journals.svc.cluster.local:80
           - job_name: proxmox-ve-exporter
             scrape_interval: 30s
             scrape_timeout: 10s
