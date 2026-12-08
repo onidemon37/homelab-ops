@@ -66,6 +66,24 @@ data:
           "targets": [{"expr": "sum by (outcome) (rate(app_database_query_duration_seconds_count{job=\"tasting-journals\"}[5m]))", "legendFormat": "{{outcome}}", "refId": "A"}],
           "title": "Database Queries by Outcome",
           "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "loki", "uid": "loki"},
+          "gridPos": {"h": 12, "w": 24, "x": 0, "y": 28},
+          "id": 7,
+          "options": {"dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+          "targets": [{"expr": "{namespace=\"tasting-journals\",container=\"app\"}", "queryType": "range", "refId": "A"}],
+          "title": "Application Logs",
+          "type": "logs"
+        },
+        {
+          "datasource": {"type": "loki", "uid": "loki"},
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 40},
+          "id": 8,
+          "options": {"dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+          "targets": [{"expr": "{namespace=\"tasting-journals\",container=\"app\"} | json | level=\"ERROR\"", "queryType": "range", "refId": "A"}],
+          "title": "Application Errors",
+          "type": "logs"
         }
       ],
       "refresh": "30s",

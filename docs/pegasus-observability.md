@@ -1,9 +1,11 @@
 # Pegasus observability prerequisites
 
 The Pegasus observability overlay includes the Tasting Journals dashboard and a Prometheus
-scrape job for its in-cluster HTTP Service. The dashboard requires the deployed application
-to expose its Prometheus metrics at `/metrics`. Traces require separate configuration of
-the app's OTLP exporter; the scrape job does not configure tracing.
+scrape job for its in-cluster HTTP Service. Alloy collects pod logs and forwards them to Loki.
+The dashboard's Application Logs and Application Errors panels query the app container's
+`namespace="tasting-journals"` and `container="app"` streams. The dashboard requires the
+deployed application to expose its Prometheus metrics at `/metrics`. Traces require separate
+configuration of the app's OTLP exporter; the scrape job does not configure tracing.
 
 ## Temporary Grafana credentials
 

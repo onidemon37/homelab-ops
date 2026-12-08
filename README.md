@@ -37,5 +37,6 @@ patches, `clusters/` holds the Flux entrypoints, and `terraform/` bootstraps Flu
     the non-prod Vault deployment
 - [Proxmox VE exporter](docs/proxmox-ve-exporter.md) — create the read-only API
     user/token and run the Dockerized exporter for Prometheus
+- [Pegasus observability](docs/pegasus-observability.md) — dashboard and temporary Grafana credentials
 - [Cloudflare DNS and tunnel](docs/cloudflare-tunnel.md) — public DNS and tunnel for galactica
 - [Prompts](docs/prompts/README.md) — working prompts for ongoing improvements

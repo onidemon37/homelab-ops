@@ -2,6 +2,7 @@
 .env
 .env.*
 kubeconfig
+grafanacreds.txt
 *.key
 *.pem
 *.p12
