@@ -59,7 +59,24 @@ on **2027-03-10**. To refresh it:
 
 ```bash
 kubectl --context atlantis -n vault get secret vault-ca -o jsonpath='{.data.ca\.crt}' | base64 -d \
-  > apps/overlays/non-prod/pegasus/secrets/vault-ca.crt
+  | tee apps/overlays/non-prod/pegasus/secrets/vault-ca.crt > apps/overlays/non-prod/pegasus/observability/vault-ca.crt
 ```
 
-Commit the file; the `vault-ca` secretGenerator picks it up and the SecretStore trusts the new CA.
+Both copies must change together: the `secrets` overlay (SecretStore trust) and the `observability`
+overlay (the Prometheus scrape). Commit them; the generators pick them up.
+
+## Monitoring Vault
+
+Pegasus's Prometheus scrapes `https://vault.ninhu.xyz/v1/sys/metrics?format=prometheus` (the
+Vault listener allows unauthenticated metrics) through the `vault` ScrapeConfig in
+`apps/overlays/non-prod/pegasus/observability/vault-monitoring.yaml`. Alerts:
+
+- `VaultDown`: the scrape fails for 2 minutes. This also fires when Vault is sealed and refuses metrics.
+- `VaultSealed`: `vault_core_unsealed` is below 1 for 1 minute.
+
+Check it with:
+
+```bash
+kubectl --context pegasus -n observability port-forward svc/kube-prometheus-stack-prometheus 9090 &
+curl -s 'localhost:9090/api/v1/query?query=up{job="vault"}'
+```
