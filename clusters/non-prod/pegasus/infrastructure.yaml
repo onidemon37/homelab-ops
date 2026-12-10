@@ -1,6 +1,5 @@
-# Infrastructure: cert-manager and kube-system utilities (metrics-server, reloader).
-# Storage and External Secrets are intentionally disabled on pegasus for now; see
-# apps/overlays/non-prod/pegasus/infrastructure/kustomization.yaml.
+# Infrastructure: cert-manager, External Secrets and kube-system utilities (metrics-server, reloader).
+# External Secrets serves the `secrets` Kustomization (Vault on Atlantis); storage is included as before.
 # wait: true guarantees CRDs are registered before any consuming resources are applied.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
