@@ -4,10 +4,21 @@ resources:
   - ../../../../base/observability
   - ../../../../base/prometheus-stack
   - dashboard-tasting-journals.yaml
+  - vault-monitoring.yaml
   # - dashboard-proxmox.yaml
   # - dashboard-raspberry-pi.yaml
   # - proxmox-ve-exporter.yaml
   # - raspberry-pi-node-exporter.yaml
+configMapGenerator:
+  # Public CA of the Vault on Atlantis, used by the vault ScrapeConfig. Keep in sync with
+  # ../secrets/vault-ca.crt (refresh steps in docs/pegasus-vault.md). No name hash: the
+  # ScrapeConfig references the ConfigMap by name and kustomize cannot rewrite that.
+  - name: vault-ca
+    namespace: observability
+    files:
+      - ca.crt=vault-ca.crt
+    options:
+      disableNameSuffixHash: true
 patches:
   - path: alloy-patches.yaml
   - path: prometheus-patches.yaml

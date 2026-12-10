@@ -1,0 +1,59 @@
+# Monitors the Vault on Atlantis from Pegasus. The listener allows unauthenticated metrics
+# (unauthenticated_metrics_access), so no token is needed. The `release` label is what the
+# Prometheus Operator selects on.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: vault
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: vault
+  scheme: HTTPS
+  metricsPath: /v1/sys/metrics
+  params:
+    format:
+      - prometheus
+  scrapeInterval: 30s
+  scrapeTimeout: 10s
+  tlsConfig:
+    ca:
+      configMap:
+        name: vault-ca
+        key: ca.crt
+  staticConfigs:
+    - targets:
+        - vault.ninhu.xyz
+      labels:
+        cluster_target: atlantis
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vault
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: vault
+      rules:
+        - alert: VaultDown
+          expr: up{job="vault"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Vault is not reachable from Pegasus
+            description: Prometheus cannot scrape https://vault.ninhu.xyz/v1/sys/metrics (Vault down, sealed, or Gateway/DNS/TLS broken).
+        # Vault also exposes a permanent vault_core_unsealed{cluster=""} 0 series, so take the max
+        # instead of comparing every series to 0.
+        - alert: VaultSealed
+          expr: max by (job) (vault_core_unsealed{job="vault"}) < 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Vault is sealed
+            description: Vault on Atlantis is sealed. Unseal it, see docs/vault-manual-bootstrap.md.
