@@ -28,7 +28,9 @@ is lowered to 2 or a third worker is added. The `longhorn` StorageClass already 
 the count they were created with.
 
 The base is not part of the Longhorn HelmRelease on purpose: the ServiceMonitor CRD comes from kube-prometheus-stack,
-which waits for Longhorn, so the chart's own `metrics.serviceMonitor` would deadlock a fresh cluster.
+which waits for Longhorn, so the chart's own `metrics.serviceMonitor` would deadlock a fresh cluster. For the same
+reason it carries a small NetworkPolicy: Longhorn's chart only lets its own pods reach the managers, so without
+`networkpolicy.yaml` the scrape fails with "context deadline exceeded".
 
 To monitor another cluster, add `../../../../base/longhorn-monitoring` to that cluster's observability overlay (it
 needs kube-prometheus-stack and an `externalLabels.cluster` in its Prometheus values). Each cluster keeps its own
