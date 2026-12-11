@@ -49,7 +49,15 @@ spec:
     alertmanager:
       alertmanagerSpec:
         replicas: 1
+        # Pick up AlertmanagerConfig objects (alertmanager-discord.yaml) for every alert; the default would
+        # only route alerts whose namespace label matches the AlertmanagerConfig's namespace.
+        alertmanagerConfigMatcherStrategy:
+          type: None
     grafana:
       replicas: 1
+      grafana.ini:
+        server:
+          domain: grafana.ninhu.xyz
+          root_url: https://grafana.ninhu.xyz
       persistence:
         size: 1Gi

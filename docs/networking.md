@@ -111,3 +111,21 @@ The intended later flow is:
 Do not expose the Flux dashboard, Vault, Longhorn, or database administration endpoints
 publicly until authentication, TLS, and access policy are defined. Prefer private
 routes or port-forwarding during development.
+
+## Pegasus: internal Gateway (Grafana)
+
+Pegasus has an internal-only Gateway in `apps/overlays/non-prod/pegasus/networking/`:
+
+- LoadBalancer IP `192.168.89.111`, assigned by kube-vip (`loadBalancerClass: kube-vip.io/kube-vip-class`; its pool
+  `192.168.89.111-119` is the `kubevip` ConfigMap in `kube-system`). It is only reachable from the LAN.
+- `grafana.ninhu.xyz` terminates TLS at the Gateway with a Let's Encrypt certificate (`grafana-tls`, Cloudflare DNS-01,
+  so the name never needs to be public) and routes to `kube-prometheus-stack-grafana`; port 80 redirects to HTTPS.
+- DNS is yours: add `grafana.ninhu.xyz -> 192.168.89.111` to dnsmasq. Do not create a public record.
+- The certificate uses the `letsencrypt-staging` issuer, which browsers do not trust. Once it is `Ready`, change
+  `issuerRef.name` in `grafana-route.yaml` to `letsencrypt-prod`.
+- Issuance needs the Cloudflare token from Vault (`docs/pegasus-vault.md`); check it with
+  `kubectl --context pegasus -n networking get certificate,gateway,httproute`.
+
+To add another internal app, add its hostname to the Certificate, add a listener (or widen the hostname) and a
+route, and a ReferenceGrant in the app's namespace. Pick the next free address in the kube-vip pool only for a
+second Gateway.

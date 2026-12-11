@@ -18,7 +18,7 @@ requires the Vault roles and the two pre-populated Vault secrets below.
 - **Namespace**: `networking`
 - **Base path**: `apps/base/cloudflare-tunnel/`
 - **Auth**: Tunnel Token (not the Tunnel ID — see below)
-- **Ingress**: local config sends Grafana and Prometheus to the Gateway VIP at `192.168.89.121:443`, using each hostname as the origin TLS server name; unmatched hosts return 404. This expects a locally managed tunnel, not Dashboard-managed ingress.
+- **Ingress**: local config sends Grafana and Prometheus to the Gateway VIP at `192.168.89.141:443`, using each hostname as the origin TLS server name; unmatched hosts return 404. This expects a locally managed tunnel, not Dashboard-managed ingress.
 
 ## Credentials
 

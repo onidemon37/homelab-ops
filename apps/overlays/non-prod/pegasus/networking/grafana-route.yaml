@@ -1,0 +1,50 @@
+# Certificate for the internal Grafana name. Let's Encrypt validates through a DNS-01 TXT record in Cloudflare, so
+# the name does not need to be reachable from the internet. Staging certificates are not trusted by browsers: once
+# the issuance works, switch the issuer to letsencrypt-prod.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-tls
+  namespace: networking
+spec:
+  secretName: grafana-tls
+  issuerRef:
+    name: letsencrypt-staging
+    kind: ClusterIssuer
+  dnsNames:
+    - grafana.ninhu.xyz
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: networking
+spec:
+  parentRefs:
+    - name: internal
+      sectionName: https
+  hostnames:
+    - grafana.ninhu.xyz
+  rules:
+    - backendRefs:
+        - name: kube-prometheus-stack-grafana
+          namespace: observability
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana-http-redirect
+  namespace: networking
+spec:
+  parentRefs:
+    - name: internal
+      sectionName: http
+  hostnames:
+    - grafana.ninhu.xyz
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301

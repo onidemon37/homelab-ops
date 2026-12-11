@@ -1,0 +1,66 @@
+# Probes Vault's HTTPS endpoint from Pegasus: verifies the certificate chain against the Vault CA and exposes the
+# certificate expiry (probe_ssl_earliest_cert_expiry). The alerts are in vault-monitoring.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: blackbox-exporter
+  namespace: observability
+spec:
+  interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: prometheus-blackbox-exporter
+      version: "12.1.1"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: flux-system
+  values:
+    fullnameOverride: blackbox-exporter
+    config:
+      modules:
+        # Vault health: 200 active, 429 standby. A sealed Vault (503) or an uninitialized one (501) fails the probe.
+        vault_https:
+          prober: http
+          timeout: 10s
+          http:
+            method: GET
+            valid_status_codes: [200, 429]
+            fail_if_not_ssl: true
+            tls_config:
+              ca_file: /etc/vault-ca/ca.crt
+    extraConfigmapMounts:
+      - name: vault-ca
+        mountPath: /etc/vault-ca
+        configMap: vault-ca
+        readOnly: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: vault-tls
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: vault-tls
+  interval: 60s
+  module: vault_https
+  prober:
+    url: blackbox-exporter.observability.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - https://vault.ninhu.xyz/v1/sys/health

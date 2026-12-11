@@ -1,0 +1,16 @@
+# Lets the Gateway routes in the networking namespace reach Grafana (kept here because this overlay creates the
+# observability namespace; the routes are in the networking overlay).
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-networking-grafana
+  namespace: observability
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: networking
+  to:
+    - group: ""
+      kind: Service
+      name: kube-prometheus-stack-grafana

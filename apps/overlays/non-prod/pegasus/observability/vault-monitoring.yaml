@@ -57,3 +57,27 @@ spec:
           annotations:
             summary: Vault is sealed
             description: Vault on Atlantis is sealed. Unseal it, see docs/vault-manual-bootstrap.md.
+        - alert: VaultTLSProbeFailing
+          expr: probe_success{job="vault-tls"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The Vault HTTPS health probe fails
+            description: https://vault.ninhu.xyz/v1/sys/health is not healthy or its certificate does not verify against the Vault CA in apps/overlays/non-prod/pegasus/observability/vault-ca.crt (sealed, standby-only, DNS, or a rotated CA).
+        - alert: VaultCertificateExpiringSoon
+          expr: probe_ssl_earliest_cert_expiry{job="vault-tls"} - time() < 14 * 86400
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Vault's certificate expires in less than 14 days
+            description: cert-manager renews it 15 days before expiry, so it should never get this low. Check that the Vault maintenance sidecar reloaded the renewed certificate (kubectl -n vault logs vault-0 -c maintenance).
+        - alert: VaultCertificateExpiryCritical
+          expr: probe_ssl_earliest_cert_expiry{job="vault-tls"} - time() < 3 * 86400
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Vault's certificate expires in less than 3 days
+            description: Clients will start failing TLS verification. Renew and reload the certificate now.

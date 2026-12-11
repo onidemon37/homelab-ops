@@ -11,6 +11,9 @@ spec:
   dependsOn:
     - name: infrastructure
   interval: 10m
+  # The Gateway resources need CRDs installed by the envoy-gateway HelmRelease in this same Kustomization, so
+  # the first reconcile on a fresh cluster fails once; retry sooner than the interval.
+  retryInterval: 2m
   path: ./apps/overlays/non-prod/pegasus/networking
   prune: true
   sourceRef:

@@ -1,0 +1,72 @@
+# Discord notifications for Alertmanager. The webhook URL lives in Vault at
+# secret/apps/pegasus/alertmanager/discord (key `url`) and is synced here by External Secrets; if it is missing
+# Alertmanager keeps running and simply has no Discord receiver (the operator skips the config).
+# Store it with: vault kv put secret/apps/pegasus/alertmanager/discord url=-
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: alertmanager-vault
+  namespace: observability
+spec:
+  provider:
+    vault:
+      server: https://vault.ninhu.xyz
+      path: secret
+      version: v2
+      caProvider:
+        type: ConfigMap
+        name: vault-ca
+        key: ca.crt
+      auth:
+        kubernetes:
+          # Auth mount and role created by homelab-vault-config (clusters.yaml, app `alertmanager`).
+          mountPath: kubernetes-pegasus
+          role: app-alertmanager
+          serviceAccountRef:
+            name: kube-prometheus-stack-alertmanager
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-discord
+  namespace: observability
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: alertmanager-vault
+    kind: SecretStore
+  target:
+    name: alertmanager-discord
+    creationPolicy: Owner
+  data:
+    - secretKey: url
+      remoteRef:
+        key: apps/pegasus/alertmanager/discord
+        property: url
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord
+  namespace: observability
+spec:
+  route:
+    receiver: discord
+    groupBy:
+      - alertname
+      - namespace
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    # Watchdog and InfoInhibitor have severity "none" and must not be sent.
+    matchers:
+      - name: severity
+        matchType: =~
+        value: warning|critical
+  receivers:
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: url
+          sendResolved: true

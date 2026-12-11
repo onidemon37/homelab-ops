@@ -82,7 +82,7 @@ The CNPG operator is owned by `cnpg`, and the Grafana database cluster by `datab
 The internal Gateway uses a separate service VIP from the Kubernetes API VIP:
 
 ```text
-192.168.89.120  Kubernetes API
-192.168.89.121  Galactica internal Gateway
+192.168.89.140  Kubernetes API
+192.168.89.141  Galactica internal Gateway (first address of the kube-vip LoadBalancer pool 192.168.89.141-149)
 ```
 

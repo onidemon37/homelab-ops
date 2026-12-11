@@ -73,6 +73,34 @@ Vault listener allows unauthenticated metrics) through the `vault` ScrapeConfig 
 
 - `VaultDown`: the scrape fails for 2 minutes. This also fires when Vault is sealed and refuses metrics.
 - `VaultSealed`: `vault_core_unsealed` is below 1 for 1 minute.
+- `VaultTLSProbeFailing`, `VaultCertificateExpiringSoon` (under 14 days), `VaultCertificateExpiryCritical` (under 3
+  days): from the `vault-tls` Probe, which a blackbox exporter (`blackbox-exporter.yaml`) runs against
+  `https://vault.ninhu.xyz/v1/sys/health`. It verifies the certificate against the Vault CA, so it also fails when the
+  committed CA copy no longer matches Atlantis. Vault presents only its server certificate, so the CA's own expiry is not
+  covered; it is valid for 10 years.
+
+The Vault dashboard is `dashboard-vault.yaml`.
+
+## Alert notifications (Discord)
+
+Alertmanager sends `warning` and `critical` alerts to Discord through the `discord` AlertmanagerConfig in
+`apps/overlays/non-prod/pegasus/observability/alertmanager-discord.yaml`. The webhook URL is a secret in Vault, read by
+the `alertmanager` role of `homelab-vault-config` and synced by External Secrets:
+
+```bash
+# in homelab-vault-config (adds the alertmanager role and policy for Pegasus), then:
+make apply
+vault kv put secret/apps/pegasus/alertmanager/discord url=-     # paste the webhook URL, Ctrl-D
+kubectl --context pegasus -n observability get secretstore,externalsecret
+```
+
+Without the secret, Alertmanager keeps running and just has no Discord receiver. To test the route, fire a fake alert:
+
+```bash
+kubectl --context pegasus -n observability port-forward svc/kube-prometheus-stack-alertmanager 9093 &
+curl -s -XPOST localhost:9093/api/v2/alerts -H 'Content-Type: application/json' \
+  -d '[{"labels":{"alertname":"DiscordTest","severity":"warning"},"annotations":{"summary":"test alert"}}]'
+```
 
 Check it with:
 
