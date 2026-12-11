@@ -58,3 +58,14 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+    - name: https-longhorn
+      protocol: HTTPS
+      port: 443
+      hostname: longhorn.pegasus.ninhu.xyz
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: longhorn-tls
+      allowedRoutes:
+        namespaces:
+          from: Same

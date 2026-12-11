@@ -121,8 +121,10 @@ Pegasus has an internal-only Gateway in `apps/overlays/non-prod/pegasus/networki
 - `grafana.ninhu.xyz` terminates TLS at the Gateway with a Let's Encrypt certificate (`grafana-tls`, Cloudflare DNS-01,
   so the name never needs to be public) and routes to `kube-prometheus-stack-grafana`; port 80 redirects to HTTPS.
 - DNS is yours: add `grafana.ninhu.xyz -> 192.168.89.111` to dnsmasq. Do not create a public record.
-- The certificate uses the `letsencrypt-staging` issuer, which browsers do not trust. Once it is `Ready`, change
-  `issuerRef.name` in `grafana-route.yaml` to `letsencrypt-prod`.
+- The Longhorn UI is on the same Gateway at `longhorn.pegasus.ninhu.xyz` (`longhorn-route.yaml`, own certificate and
+  listener). Longhorn has no login of its own, so keep it LAN-only; add `longhorn.pegasus.ninhu.xyz -> 192.168.89.111`.
+- The certificates use the `letsencrypt-staging` issuer, which browsers do not trust. Once they are `Ready`, change
+  `issuerRef.name` to `letsencrypt-prod` in `grafana-route.yaml` and `longhorn-route.yaml`.
 - Issuance needs the Cloudflare token from Vault (`docs/pegasus-vault.md`); check it with
   `kubectl --context pegasus -n networking get certificate,gateway,httproute`.
 

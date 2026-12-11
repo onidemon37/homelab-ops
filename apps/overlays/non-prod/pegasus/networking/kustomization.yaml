@@ -8,5 +8,6 @@ resources:
   - namespace.yaml
   - internal-gateway.yaml
   - grafana-route.yaml
+  - longhorn-route.yaml
 patches:
   - path: envoy-gateway-patches.yaml
