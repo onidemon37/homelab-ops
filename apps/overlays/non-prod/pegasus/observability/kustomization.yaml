@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../../../base/observability
   - ../../../../base/prometheus-stack
+  - ../../../../base/longhorn-monitoring
   - dashboard-tasting-journals.yaml
   - vault-monitoring.yaml
   - alertmanager-discord.yaml

@@ -1,0 +1,12 @@
+# Longhorn monitoring for any cluster that runs kube-prometheus-stack. Include this base from the cluster's
+# observability overlay (not from the Longhorn HelmRelease: the ServiceMonitor CRD comes from kube-prometheus-stack,
+# which itself waits for Longhorn, so enabling the chart's own metrics.serviceMonitor would deadlock a new cluster).
+#
+# Metrics reach each cluster's own Prometheus, which labels everything with its `cluster` external label (set in the
+# overlay's prometheus-patches.yaml). A central Prometheus or Grafana can aggregate them with remote_write later.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - servicemonitor.yaml
+  - rules.yaml
+  - dashboard.yaml

@@ -1,0 +1,222 @@
+# Longhorn overview, as scraped by servicemonitor.yaml. Works per cluster; a central Grafana fed by remote_write can
+# use the `cluster` external label to tell clusters apart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-longhorn
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Storage
+data:
+  longhorn.json: |
+    {
+      "annotations": {"list": []},
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "DOWN"}, "1": {"text": "UP"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+          "id": 1,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "min(up{job=\"longhorn-backend\"})", "instant": true, "refId": "A"}],
+          "title": "Scrape",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+          "id": 2,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "sum(longhorn_node_status{condition=\"ready\"})", "instant": true, "refId": "A"}],
+          "title": "Nodes ready",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+          "id": 3,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "count(longhorn_volume_robustness{state=\"healthy\"} == 1) or vector(0)", "instant": true, "refId": "A"}],
+          "title": "Volumes healthy",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+          "id": 4,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "count(longhorn_volume_robustness{state=\"degraded\"} == 1) or vector(0)", "instant": true, "refId": "A"}],
+          "title": "Volumes degraded",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+          "id": 5,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "count(longhorn_volume_robustness{state=\"faulted\"} == 1) or vector(0)", "instant": true, "refId": "A"}],
+          "title": "Volumes faulted",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Whether the default backup target is reachable. UNAVAILABLE also shows when no backup target is configured.",
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "OK"}, "1": {"text": "UNAVAILABLE"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+          "id": 6,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(longhorn_backup_target_status{condition=\"unavailable\"})", "instant": true, "refId": "A"}],
+          "title": "Backup target",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.8}, {"color": "red", "value": 0.9}]}, "custom": {"thresholdsStyle": {"mode": "line"}}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+          "id": 7,
+          "targets": [{"expr": "longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes", "legendFormat": "{{node}} {{disk}}", "refId": "A"}],
+          "title": "Disk usage",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Scheduled above capacity means over-provisioning (Longhorn allows 200% by default).",
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "id": 8,
+          "targets": [
+            {"expr": "longhorn_node_storage_capacity_bytes", "legendFormat": "{{node}} capacity", "refId": "A"},
+            {"expr": "longhorn_node_storage_usage_bytes", "legendFormat": "{{node}} used", "refId": "B"},
+            {"expr": "longhorn_node_storage_scheduled_bytes", "legendFormat": "{{node}} scheduled", "refId": "C"},
+            {"expr": "longhorn_node_storage_reservation_bytes", "legendFormat": "{{node}} reserved", "refId": "D"}
+          ],
+          "title": "Storage per node",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Thin-provisioned size on disk per replica set, not filesystem usage inside the volume.",
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+          "id": 9,
+          "targets": [{"expr": "topk(10, longhorn_volume_actual_size_bytes)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Largest volumes (actual size)",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"decimals": 0}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+          "id": 10,
+          "targets": [{"expr": "count by (state) (longhorn_volume_robustness == 1)", "legendFormat": "{{state}}", "refId": "A"}],
+          "title": "Volumes by robustness",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "iops"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 0, "y": 20},
+          "id": 11,
+          "targets": [{"expr": "topk(10, longhorn_volume_read_iops)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Read IOPS",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "iops"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 6, "y": 20},
+          "id": 12,
+          "targets": [{"expr": "topk(10, longhorn_volume_write_iops)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Write IOPS",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 12, "y": 20},
+          "id": 13,
+          "targets": [{"expr": "topk(10, longhorn_volume_read_throughput)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Read throughput",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 18, "y": 20},
+          "id": 14,
+          "targets": [{"expr": "topk(10, longhorn_volume_write_throughput)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Write throughput",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "ns"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+          "id": 15,
+          "targets": [{"expr": "topk(10, longhorn_volume_read_latency)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Read latency",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "ns"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+          "id": 16,
+          "targets": [{"expr": "topk(10, longhorn_volume_write_latency)", "legendFormat": "{{pvc_namespace}}/{{pvc}}", "refId": "A"}],
+          "title": "Write latency",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "none", "custom": {"axisLabel": "millicores"}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 0, "y": 36},
+          "id": 17,
+          "targets": [{"expr": "longhorn_manager_cpu_usage_millicpu", "legendFormat": "{{node}}", "refId": "A"}],
+          "title": "Manager CPU",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 6, "y": 36},
+          "id": 18,
+          "targets": [{"expr": "longhorn_manager_memory_usage_bytes", "legendFormat": "{{node}}", "refId": "A"}],
+          "title": "Manager memory",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "none", "custom": {"axisLabel": "millicores"}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 12, "y": 36},
+          "id": 19,
+          "targets": [{"expr": "longhorn_instance_manager_cpu_usage_millicpu", "legendFormat": "{{node}} {{instance_manager}}", "refId": "A"}],
+          "title": "Instance manager CPU",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 6, "x": 18, "y": 36},
+          "id": 20,
+          "targets": [{"expr": "longhorn_instance_manager_memory_usage_bytes", "legendFormat": "{{node}} {{instance_manager}}", "refId": "A"}],
+          "title": "Instance manager memory",
+          "type": "timeseries"
+        }
+      ],
+      "refresh": "30s",
+      "schemaVersion": 39,
+      "tags": ["longhorn", "storage"],
+      "templating": {"list": []},
+      "time": {"from": "now-6h", "to": "now"},
+      "title": "Longhorn",
+      "uid": "longhorn",
+      "version": 1
+    }

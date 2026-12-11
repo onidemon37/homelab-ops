@@ -1,0 +1,68 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: longhorn
+      rules:
+        - alert: LonghornManagerDown
+          expr: up{job="longhorn-backend"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn manager {{ $labels.instance }} is not scraped
+            description: Prometheus cannot reach the Longhorn manager metrics endpoint (pod down, node down, or network).
+        # longhorn_volume_robustness has one series per state; the current state has the value 1.
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted
+            description: All replicas of the volume failed, so it is unavailable. Check kubectl -n longhorn-system get volumes.longhorn.io,replicas.longhorn.io.
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded
+            description: The volume has fewer healthy replicas than requested for over an hour. A volume that asks for more replicas than there are nodes stays degraded forever; lower its replica count or add a node.
+        - alert: LonghornNodeNotReady
+          expr: longhorn_node_status{condition="ready"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn node {{ $labels.node }} is not ready
+            description: The Longhorn node is down or its manager is unhealthy; replicas on it are unavailable.
+        - alert: LonghornDiskNotSchedulable
+          expr: longhorn_disk_status{condition="schedulable"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is not schedulable
+            description: No new replicas can be placed on this disk (full, reserved space reached, or disk error).
+        - alert: LonghornDiskUsageHigh
+          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.80
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is over 80% full
+            description: Free space or add storage before the disk stops accepting replicas.
+        - alert: LonghornDiskUsageCritical
+          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.90
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is over 90% full
+            description: Volumes on this disk may fail to grow or rebuild. Free space or add storage now.
