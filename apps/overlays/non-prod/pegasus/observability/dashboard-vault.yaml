@@ -1,0 +1,182 @@
+# Vault on Atlantis, as scraped by the `vault` ScrapeConfig (vault-monitoring.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-vault
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Vault
+data:
+  vault.json: |
+    {
+      "annotations": {"list": []},
+      "editable": true,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "DOWN"}, "1": {"text": "UP"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+          "id": 1,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "min(up{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Scrape",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "SEALED"}, "1": {"text": "UNSEALED"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+          "id": 2,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(vault_core_unsealed{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Seal status",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "STANDBY"}, "1": {"text": "ACTIVE"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+          "id": 3,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(vault_core_active{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Node role",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "UNHEALTHY"}, "1": {"text": "HEALTHY"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+          "id": 4,
+          "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(vault_autopilot_healthy{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Raft autopilot",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+          "id": 5,
+          "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(vault_raft_peers{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Raft peers",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+          "id": 6,
+          "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+          "targets": [{"expr": "max(vault_expire_num_leases{job=\"vault\"})", "instant": true, "refId": "A"}],
+          "title": "Active leases",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+          "id": 7,
+          "targets": [
+            {"expr": "sum(rate(vault_core_handle_request_count{job=\"vault\"}[5m]))", "legendFormat": "requests", "refId": "A"},
+            {"expr": "sum(rate(vault_core_handle_login_request_count{job=\"vault\"}[5m]))", "legendFormat": "logins", "refId": "B"}
+          ],
+          "title": "Request rate",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "id": 8,
+          "targets": [
+            {"expr": "sum(rate(vault_core_handle_request_sum{job=\"vault\"}[5m])) / sum(rate(vault_core_handle_request_count{job=\"vault\"}[5m]))", "legendFormat": "request (avg)", "refId": "A"},
+            {"expr": "sum(rate(vault_core_handle_login_request_sum{job=\"vault\"}[5m])) / sum(rate(vault_core_handle_login_request_count{job=\"vault\"}[5m]))", "legendFormat": "login (avg)", "refId": "B"},
+            {"expr": "sum(rate(vault_raft_commitTime_sum{job=\"vault\"}[5m])) / sum(rate(vault_raft_commitTime_count{job=\"vault\"}[5m]))", "legendFormat": "raft commit (avg)", "refId": "C"}
+          ],
+          "title": "Latency",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+          "id": 9,
+          "targets": [{"expr": "sum by (type) (rate(vault_core_response_status_code{job=\"vault\"}[5m]))", "legendFormat": "{{type}}", "refId": "A"}],
+          "title": "Responses by status class",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Failed audit writes. Vault refuses requests when no audit device can record them.",
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+          "id": 10,
+          "targets": [
+            {"expr": "sum(increase(vault_audit_log_request_failure{job=\"vault\"}[$__rate_interval]))", "legendFormat": "request failures", "refId": "A"},
+            {"expr": "sum(increase(vault_audit_log_response_failure{job=\"vault\"}[$__rate_interval]))", "legendFormat": "response failures", "refId": "B"}
+          ],
+          "title": "Audit failures",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+          "id": 11,
+          "targets": [{"expr": "sum by (auth_method) (vault_token_count_by_auth{job=\"vault\"})", "legendFormat": "{{auth_method}}", "refId": "A"}],
+          "title": "Tokens by auth method",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+          "id": 12,
+          "targets": [{"expr": "sum by (policy) (vault_token_count_by_policy{job=\"vault\"})", "legendFormat": "{{policy}}", "refId": "A"}],
+          "title": "Tokens by policy",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 8, "x": 0, "y": 28},
+          "id": 13,
+          "targets": [
+            {"expr": "process_resident_memory_bytes{job=\"vault\"}", "legendFormat": "resident", "refId": "A"},
+            {"expr": "vault_runtime_alloc_bytes{job=\"vault\"}", "legendFormat": "go alloc", "refId": "B"}
+          ],
+          "title": "Memory",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 8, "x": 8, "y": 28},
+          "id": 14,
+          "targets": [{"expr": "rate(process_cpu_seconds_total{job=\"vault\"}[5m])", "legendFormat": "cpu", "refId": "A"}],
+          "title": "CPU",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {}, "overrides": []},
+          "gridPos": {"h": 8, "w": 8, "x": 16, "y": 28},
+          "id": 15,
+          "targets": [{"expr": "vault_runtime_num_goroutines{job=\"vault\"}", "legendFormat": "goroutines", "refId": "A"}],
+          "title": "Goroutines",
+          "type": "timeseries"
+        }
+      ],
+      "refresh": "30s",
+      "schemaVersion": 39,
+      "tags": ["vault"],
+      "templating": {"list": []},
+      "time": {"from": "now-6h", "to": "now"},
+      "title": "Vault",
+      "uid": "vault",
+      "version": 1
+    }

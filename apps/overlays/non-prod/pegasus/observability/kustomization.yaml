@@ -5,6 +5,7 @@ resources:
   - ../../../../base/prometheus-stack
   - dashboard-tasting-journals.yaml
   - vault-monitoring.yaml
+  - dashboard-vault.yaml
   # - dashboard-proxmox.yaml
   # - dashboard-raspberry-pi.yaml
   # - proxmox-ve-exporter.yaml
